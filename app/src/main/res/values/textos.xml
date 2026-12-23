@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Oficios Cerca</string>
+    <string name="pagina" translatable="false">https://oficios-cerca.oficioscerca-ar.workers.dev/</string>
+    <string name="archivos" translatable="false">ar.oficioscerca.app.archivos</string>
+    <string name="enlace" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://oficios-cerca.oficioscerca-ar.workers.dev\"}}]</string>
+    <color name="fondo">#FFFFFF</color>
+    <color name="negro">#0A0A0A</color>
+    <style name="Pantalla" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

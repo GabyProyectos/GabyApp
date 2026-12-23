@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace = 'ar.oficioscerca.app'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'ar.oficioscerca.app'
+        minSdk = 23
+        targetSdk = 36
+        versionCode = (System.getenv('NUMERO') ?: '1') as int
+        versionName = "1.0.${versionCode}"
+    }
+    signingConfigs {
+        firma {
+            // La clave llega desde los secretos del repositorio, nunca desde un archivo subido.
+            def archivo = System.getenv('FIRMA_ARCHIVO')
+            if (archivo) {
+                storeFile = file(archivo)
+                storeType = 'PKCS12'
+                storePassword = System.getenv('FIRMA_CLAVE')
+                keyAlias = 'oficioscerca'
+                keyPassword = System.getenv('FIRMA_CLAVE')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = System.getenv('FIRMA_ARCHIVO') ? signingConfigs.firma : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }

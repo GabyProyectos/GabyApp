@@ -1,0 +1,48 @@
+name: Armar APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NUMERO: ${{ github.run_number }}
+      HUELLA: 96aa8dc210acf0ba064e6fe3512b1a719a2bf97e4cce173c118c0332bd85f24f
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: Preparar la firma
+        id: firma
+        env:
+          FIRMA: ${{ secrets.FIRMA }}
+        run: |
+          if [ -z "$FIRMA" ]; then echo "::notice::Falta el secreto FIRMA: se compila para probar, pero no se publica."; exit 0; fi
+          clave=$(printf '%s' "$FIRMA" | tr -d '\r\n ' | cut -d: -f1)
+          echo "::add-mask::$clave"
+          printf '%s' "$FIRMA" | tr -d '\r\n ' | cut -d: -f2 | base64 -d > "$RUNNER_TEMP/firma.p12"
+          { echo "FIRMA_ARCHIVO=$RUNNER_TEMP/firma.p12"; echo "FIRMA_CLAVE=$clave"; } >> "$GITHUB_ENV"
+          echo "lista=si" >> "$GITHUB_OUTPUT"
+      - name: Compilar
+        run: gradle --no-daemon :app:lintVitalRelease :app:assembleRelease
+      - name: Revisar el APK
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          herr=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$herr/aapt2" dump badging "$apk" | grep -E "^package|sdkVersion|targetSdk|application-label:|launchable"
+          ls -la "$apk"
+          firma=$("$herr/apksigner" verify --print-certs "$apk" | grep -i 'SHA-256' | head -1 | awk '{print $NF}')
+          if [ "${{ steps.firma.outputs.lista }}" = "si" ] && [ "$firma" != "$HUELLA" ]; then echo "::error::La firma no es la de Oficios Cerca"; exit 1; fi
+          cp "$apk" OficiosCerca.apk
+      - name: Publicar
+        if: steps.firma.outputs.lista == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.$NUMERO" OficiosCerca.apk --title "Oficios Cerca 1.0.$NUMERO" --notes "Descargá OficiosCerca.apk desde el celular y abrilo para instalarla." --latest
