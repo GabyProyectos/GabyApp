@@ -1,0 +1,25 @@
+name: Publicar APK firmado
+on:
+  push:
+    branches: [firmado]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUELLA: 96aa8dc210acf0ba064e6fe3512b1a719a2bf97e4cce173c118c0332bd85f24f
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar la firma y publicar
+        run: |
+          herr=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$herr/apksigner" verify --verbose --print-certs OficiosCerca.apk | tee firma.log
+          firma=$(grep -i 'certificate SHA-256' firma.log | head -1 | awk '{print $NF}')
+          [ "$firma" = "$HUELLA" ] || { echo "::error::La firma no es la de Oficios Cerca"; exit 1; }
+          "$herr/zipalign" -c -P 16 4 OficiosCerca.apk
+          version=$("$herr/aapt2" dump badging OficiosCerca.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          echo "::notice::Versión $version, $(stat -c %s OficiosCerca.apk) bytes, firma correcta"
+          gh release create "v$version" OficiosCerca.apk --target main --title "Oficios Cerca $version" --notes "Descargá OficiosCerca.apk desde el celular y abrilo para instalarla." --latest

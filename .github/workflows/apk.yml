@@ -41,6 +41,12 @@ jobs:
           firma=$("$herr/apksigner" verify --print-certs "$apk" | grep -i 'SHA-256' | head -1 | awk '{print $NF}')
           if [ "${{ steps.firma.outputs.lista }}" = "si" ] && [ "$firma" != "$HUELLA" ]; then echo "::error::La firma no es la de Oficios Cerca"; exit 1; fi
           cp "$apk" OficiosCerca.apk
+      - name: Dejar listo para firmar
+        if: steps.firma.outputs.lista != 'si'
+        run: |
+          mkdir "$RUNNER_TEMP/salida" && cp OficiosCerca.apk "$RUNNER_TEMP/salida/" && cd "$RUNNER_TEMP/salida"
+          git init -q -b sin-firmar && git add . && git -c user.name=armado -c user.email=armado@users.noreply.github.com commit -q -m "APK $NUMERO sin firmar"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" sin-firmar
       - name: Publicar
         if: steps.firma.outputs.lista == 'si'
         env:

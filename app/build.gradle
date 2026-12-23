@@ -5,7 +5,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = 'ar.oficioscerca.app'
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = (System.getenv('NUMERO') ?: '1') as int
         versionName = "1.0.${versionCode}"
